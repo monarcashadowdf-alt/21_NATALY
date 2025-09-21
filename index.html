@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mensaje Especial Corregido</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.6.0/p5.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            margin: 20px 0;
+        }
+        header { text-align: center; margin-bottom: 30px; }
+        h1 {
+            color: #FFA216;
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(255, 162, 22, 0.5);
+        }
+        .subtitle { color: #8B4513; font-size: 1.2rem; margin-bottom: 20px; }
+        .canvas-container {
+            width: 100%;
+            height: 550px;
+            border: 2px solid #FFA216;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+            box-shadow: 0 0 20px rgba(255, 162, 22, 0.4);
+        }
+        .message-container {
+            text-align: center;
+            padding: 20px;
+            margin: 20px 0;
+            background: rgba(255, 162, 22, 0.1);
+            border-radius: 10px;
+            border-left: 4px solid #FFA216;
+        }
+        .message {
+            color: #FFA216;
+            font-size: 1.4rem;
+            line-height: 1.6;
+            margin: 15px 0;
+            text-shadow: 0 0 5px rgba(255, 162, 22, 0.4);
+        }
+        .signature {
+            text-align: right;
+            color: #8B4513;
+            font-style: italic;
+            font-size: 1.2rem;
+            margin-top: 20px;
+        }
+        .hearts-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        .heart {
+            position: absolute;
+            opacity: 0.7;
+            z-index: 1;
+        }
+        @keyframes float {
+            0% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(5deg); }
+            100% { transform: translateY(0) rotate(0deg); }
+        }
+        .floating { animation: float 6s ease-in-out infinite; }
+        footer { text-align: center; margin-top: 30px; color: #8B4513; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="hearts-container" id="hearts-container"></div>
+    
+    <div class="container">
+        <header>
+            <h1>Mensaje de mi para ti </h1>
+            
+        </header>
+        
+        <div class="message-container">
+            <p class="message">"Tú eres la medida exacta de toda mi tristeza cuando no estás y la medida exacta de mi felicidad cuando por fin has venido."</p>
+            
+        </div>
+        
+        <div id="canvas-container" class="canvas-container"></div>
+        
+        <p class="signature">Te quiero mucho, mi futura presidenta del BCR</p>
+    </div>
+
+    <!-- Música (con mute inicial para que arranque en móviles) -->
+    <audio id="bg-music" autoplay loop muted playsinline>
+        <source src="love.mp3" type="audio/mpeg">
+    </audio>
+
+   
+
+    <script>
+        // ====== MOTOR TURTLE ======
+        class Turtle {
+            constructor() {
+                this.x = 0; this.y = 0; this.angle = 0;
+                this.pen = true; this.path = [];
+            }
+            penup() { this.pen = false; }
+            pendown() { this.pen = true; }
+            goto(x, y) { if (this.pen) this.path.push([this.x, this.y, x, y]); this.x = x; this.y = y; }
+            forward(dist) {
+                let rad = this.angle * Math.PI / 180;
+                let nx = this.x + dist * Math.cos(rad);
+                let ny = this.y + dist * Math.sin(rad);
+                if (this.pen) this.path.push([this.x, this.y, nx, ny]);
+                this.x = nx; this.y = ny;
+            }
+            right(a) { this.angle += a; }
+            left(a) { this.angle -= a; }
+            circle(r, extent) {
+                let steps = parseInt(Math.abs(extent) / 2) + 1;
+                let stepAngle = extent / steps;
+                let stepLen = 2 * Math.PI * r * (Math.abs(stepAngle) / 360);
+                for (let i = 0; i < steps; i++) { this.left(stepAngle); this.forward(stepLen); }
+            }
+            draw() {
+                stroke('#FFA216'); strokeWeight(1.5); noFill();
+                for (let seg of this.path) { line(seg[0], seg[1], seg[2], seg[3]); }
+            }
+        }
+
+        // ====== VARIABLES ======
+        let golden_ang = 137.508;
+        let phi = golden_ang * (Math.PI / 180);
+
+        function setup() {
+            let canvas = createCanvas(
+                document.querySelector('.canvas-container').offsetWidth,
+                document.querySelector('.canvas-container').offsetHeight
+            );
+            canvas.parent('canvas-container');
+            angleMode(DEGREES);
+            noLoop();
+        }
+
+        function draw() {
+            background(0);
+
+            // ===== DIBUJAR HOJAS =====
+            push();
+            translate(width/2, height/2 + 30); // bajamos un poco
+            let t = new Turtle();
+            t.goto(0, -40);
+            for (let i = 0; i < 16; i++) {
+                for (let j = 0; j < 18; j++) {
+                    t.right(90); t.circle(150 - j*6, 90);
+                    t.left(90);  t.circle(150 - j*6, 90);
+                    t.right(180);
+                }
+                t.circle(40, 24);
+            }
+            t.draw();
+            pop();
+
+            // ===== DIBUJAR CENTRO =====
+            push();
+            translate(width/2, height/3.40 + 60); // también bajamos centro
+            noStroke(); fill('#8B4513');
+            for (let i = 0; i < 160; i++) {
+                let r = 3.3 * Math.sqrt(i);
+                let theta = i * phi;
+                let x = r * Math.cos(theta);
+                let y = r * Math.sin(theta);
+                ellipse(x, y, 6, 6);
+            }
+            pop();
+
+            // ===== LETRAS "TU" =====
+            let letrasY = height/2 + 150; // también más abajo
+            draw_T(width/2 - 30, letrasY);
+            draw_U(width/2 + 10, letrasY);
+        }
+
+        function windowResized() {
+            resizeCanvas(
+                document.querySelector('.canvas-container').offsetWidth,
+                document.querySelector('.canvas-container').offsetHeight
+            );
+        }
+
+    
+
+        // ===== CORAZONES FONDO =====
+        function createHearts() {
+            const container = document.getElementById('hearts-container');
+            for (let i = 0; i < 20; i++) {
+                let heart = document.createElement('div');
+                heart.classList.add('heart');
+                heart.style.left = Math.random() * 100 + '%';
+                heart.style.top = Math.random() * 100 + '%';
+                heart.style.width = Math.random() * 15 + 10 + 'px';
+                heart.style.height = heart.style.width;
+                heart.style.backgroundColor = Math.random() > 0.5 ? '#FFA216' : '#8B4513';
+                heart.style.opacity = Math.random() * 0.5 + 0.3;
+                if (Math.random() > 0.5) {
+                    heart.classList.add('floating');
+                    heart.style.animationDelay = Math.random() * 3 + 's';
+                }
+                container.appendChild(heart);
+            }
+        }
+        window.onload = function() { 
+            createHearts(); 
+
+            // desbloquear música al primer click/touch
+            const music = document.getElementById("bg-music");
+            document.body.addEventListener("click", () => {
+                music.muted = false;
+                music.play();
+            }, { once: true });
+        };
+    </script>
+</body>
+</html>
